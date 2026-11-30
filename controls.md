@@ -1,5 +1,15 @@
 # 可选控件与设置页面材料（本地候选）
 
+新界面使用 `AtomDefault.createSession`；单行/多行/数值输入、主题/动效选择与预览、虚拟网格/列表见 [会话与通用前端能力](https://github.com/NoWordz/AtomLib-Mod/wiki/sessions)。下文中的历史验证只覆盖其注明的版本与范围。
+
+## 0.7.2 集合皮肤
+
+自定义 `ControlSkin` 可覆盖 `collectionSkin()`，返回本帧固定的 `CollectionSkin`。四个入口分别绘制条目底面、表头底面、表头文字和滚动条，使用 `Canvas`、`Rect`、`TextService` 和悬停状态，不要求宿主依赖 AtomChat 样式。条目内容仍由 `ItemPainter` 绘制，几何、命中、排序意图与虚拟化仍由 `VirtualCollection` 维护；皮肤不应改变这些业务状态。
+
+默认实现通过 `AtomChatCollectionSkin` 保留原有绘制。`AtomChatControlSkin` 按不可变样式复用该快照，更新主题不会改变已经取得的本帧快照；旧自定义皮肤无需实现新方法。无 `ControlContext` 的旧重载仍不画条目底面和表头文字。
+
+`com.atom.lib.design.ControlTokens` 提供通用缩放、半径换算与默认集合几何。`UiTokens.SCALE`、`s`、`radiusFactor` 的旧符号及数值保持，聊天专用 token 仍留在原兼容入口。
+
 ## 宿主按钮：统一字号和居中
 
 使用 `AtomChatControlSkin` 或 `AtomDefault.skin()` 时，普通、危险和分段按钮的文字角色统一为 `AtomChatFonts.BODY` 与 `UiTokens.FONT_BUTTON`；无图标按钮的标签布局框由 Yoga 在按钮内水平、垂直居中。先注册默认字体与 `AtomChatFonts`，再建立 `TextService`、皮肤和 `ControlContext`。宿主创建 `ActionButton`、提供固定或自适应的外层 `LayoutStyle`，并把按钮登记到 `UiSession`；布局后调用 `session.paint`，输入交给 session 或 `ControlScreenAdapter`。完整可运行的宿主组合、实际光栅绘制和点击见 `ui/src/test/java/com/atom/lib/host/CenteredButtonHostTest.java`。
@@ -34,7 +44,7 @@ shell.paint(canvas, state, session, time, motionEnabled);
 
 最新修复候选位于 `build/interaction-fixes-candidate/maven`，上一轮候选保留。`SettingsShell` 在确认窗自然尺寸超过视口时，只对窗体做等比适配；遮罩仍覆盖完整视口。绘制、命中和裁剪使用同一 PresentationFrame，普通尺寸保持原布局。直接组合 `session.modalNode` 的宿主仍负责为其提供足够空间；本修复没有增加通用模态滚动系统。
 
-PresentationFrame 保留缩放前的量测几何供绘制使用，避免把显示坐标反算回逻辑坐标时，40u 文字槽变成 39.999996u 并触发重新换行。详见[修复记录](https://github.com/NoWordz/AtomLib/blob/main/docs/evidence/interaction-fixes/report.md)。
+PresentationFrame 保留缩放前的量测几何供绘制使用，避免把显示坐标反算回逻辑坐标时，40u 文字槽变成 39.999996u 并触发重新换行。详见[修复记录](https://github.com/NoWordz/AtomLib-Mod/blob/main/docs/evidence/interaction-fixes/report.md)。
 
 再次对已有滚动视口的 `PresentationFrame` 调用 `scaled()` 时，滚动范围、内容高度和偏移与绘制/命中几何一起缩放；`forPainting()` 变换回画笔坐标，合成帧保留对应滚动快照。离屏测试覆盖二次缩放后的绘制像素、点击、滚轮以及成功绘制后发布；这不替代 Minecraft guiScale 实测。
 
@@ -51,7 +61,7 @@ PresentationFrame 保留缩放前的量测几何供绘制使用，避免把显�
 - 滚动条按实际 thumb 行程映射内容行程，最小24u手柄仍能拖到内容末尾。捕获属于左键，其他键的 release 不结束手势；Escape 先取消滚动条捕获并吞掉其指针尾事件，再允许后续 Escape 交给宿主关闭页面。
 - 确认窗保留默认取消、尾事件隔离和一次结果；AC 皮肤改为 warning/title 同行、暗色浮层、胶囊按钮。
 
-可编译的接线示例在 `examples/a/<target>/src/main/java/com/atom/example/a/ControlsRecipe.java`，无 Canvas 绘制、GL、通用皮肤或输入/滚动状态机。[背景磨砂](https://github.com/NoWordz/AtomLib/wiki/backdrop)有独立资源/线程合同。游戏及用户观感仍待验，本轮不是新创作者盲测。
+可编译的接线示例在 `examples/a/<target>/src/main/java/com/atom/example/a/ControlsRecipe.java`，无 Canvas 绘制、GL、通用皮肤或输入/滚动状态机。[背景磨砂](https://github.com/NoWordz/AtomLib-Mod/wiki/backdrop)有独立资源/线程合同。游戏及用户观感仍待验，本轮不是新创作者盲测。
 
 ## 上一轮最小候选合同
 
@@ -124,4 +134,4 @@ Slider 格式化函数必须纯且非 null；文字的实际内容、字重 gene
 
 ### ActionButton 图像槽
 
-`icon(ControlIcon, size)` 为同一控件增加非交互 `/icon` 槽位；null 与正尺寸预留，null 与 0 清除。同尺寸句柄更新不需重新量测，尺寸变化需布局。普通点击、焦点和可用性继续属于整行控件，图像由皮肤按本帧槽位裁剪；旧构造器和无图像槽的按钮宽度保持原合同。原版图标服务见 [item-icons.md](https://github.com/NoWordz/AtomLib/wiki/item-icons)。
+`icon(ControlIcon, size)` 为同一控件增加非交互 `/icon` 槽位；null 与正尺寸预留，null 与 0 清除。同尺寸句柄更新不需重新量测，尺寸变化需布局。普通点击、焦点和可用性继续属于整行控件，图像由皮肤按本帧槽位裁剪；旧构造器和无图像槽的按钮宽度保持原合同。原版图标服务见 [item-icons.md](https://github.com/NoWordz/AtomLib-Mod/wiki/item-icons)。

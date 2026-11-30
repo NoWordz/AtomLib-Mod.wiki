@@ -1,6 +1,6 @@
 # Runtime：宿主资源、字体与纯 CPU 绘制
 
-> 本地候选字体更正：registerDefaults 的常规体选择真实 wght400，AC 的独立 BODY 角色选500，粗体700；旧 register(id,source)仍保留来源实例。新增 FontOptions、bundledRegular/bundledBold 与 TextBreakPolicy.CJK_UI，原字节／OFL／TextRequest 不变。轴校验、原子 reload、抗锯齿与极窄退化范围见 [controls 字体合同](https://github.com/NoWordz/AtomLib/wiki/controls)。这不代表公开 beta3 字节已更新。
+> 本地候选字体更正：registerDefaults 的常规体选择真实 wght400，AC 的独立 BODY 角色选500，粗体700；旧 register(id,source)仍保留来源实例。新增 FontOptions、bundledRegular/bundledBold 与 TextBreakPolicy.CJK_UI，原字节／OFL／TextRequest 不变。轴校验、原子 reload、抗锯齿与极窄退化范围见 [controls 字体合同](https://github.com/NoWordz/AtomLib-Mod/wiki/controls)。这不代表公开 beta3 字节已更新。
 
 本轮实现 T3 的纯 runtime 资源生命周期与 CPU Canvas 作用域，以及 T4 的宿主字体、统一纯文本布局、位图与 SVG 存储接口。**这不代表完整 T3/T4 已验收**：没有 MC GL 桥、加载器启动、GPU 状态恢复或通用资产迁移。所有新增实现独立编写，使用 Apache-2.0；没有读取、复制 Tuui ARR 反编译实现。方向 F（2026-10-31）起库内附带子集化 Noto Sans SC 默认字体（见下），此外仍不复制任何字体文件。
 
@@ -14,7 +14,7 @@
 
 仅直接可读取像素的 CPU 图片进入缓存；GPU 图、延迟解码图、像素画、小倍率、过大目标和首个中间图超过四倍保留像素预算时返回源图。缓存条数和保留像素均受限，分级线性缩小的最大单张临时图不超过四倍预算；它们同时存在时的峰值、源图及 native/驱动分配并不包含在 `pixels()` 中。派生图使用 N32 premultiplied 光栅表面，色彩空间、高动态范围和透明边缘的视觉质量不能由当前基础用例保证。弱引用源图被回收或显式关闭后，下一次缓存操作会扫描并关闭对应派生句柄，空闲期间不会后台清扫；`clear`/`close` 立即释放所有派生图，不关闭源图。源图必须由宿主负责保持存活，图像内容改变应清空缓存。像素画返回源图，最终绘制时仍由宿主选择最近邻等采样模式。
 
-真实游戏、GPU 上传成本、真实图片质量与设备内存预算仍待验证；见 [离屏证据](https://github.com/NoWordz/AtomLib/blob/main/docs/evidence/atomdefault-image-20261103/report.md)。
+真实游戏、GPU 上传成本、真实图片质量与设备内存预算仍待验证；见 [离屏证据](https://github.com/NoWordz/AtomLib-Mod/blob/main/docs/evidence/atomdefault-image-20261103/report.md)。
 
 | 类型 | 契约 |
 | --- | --- |
@@ -49,6 +49,25 @@ try (RuntimeHandle runtime = AtomLibRuntime.open("example");
 ```
 
 上例的 Path、Canvas、指针坐标均由宿主提供，不会保存为库的全局状态。资源的 try-with-resources 关闭顺序应让 TextService 先于 FontRegistry、RuntimeHandle；TextService 只持有 Java 布局缓存，宿主负责显式关闭它。FontRegistry、ImageStore、SvgStore 已登记到 handle；手动提前 close 后再关闭 handle 是幂等的。
+
+## 可选 Paragraph 文本路径（本地候选）
+
+宿主可以显式创建 `ParagraphTextService`，用同一个 `ParagraphTextLayout` 测量、绘制、命中与选区。布局持有 native 对象，必须在不用时关闭；关闭 service 也会关闭其未释放的布局。字体注册表变更使旧布局失效；该服务下一次布局或查询时清理旧代次，若没有后续操作则由关闭布局或服务释放。不要把 layout 留在未关闭的长期对象中。
+
+```java
+try (var paragraphs = new ParagraphTextService(fonts);
+     var layout = paragraphs.layout(new TextRequest("中e\u0301 text", body, 18, 0xff202020),
+         new Constraints(Constraints.Axis.atMost(200), Constraints.Axis.undefined()))) {
+    var measured = layout.size();
+    layout.draw(borrowedCanvas, 12, 12);
+    int offset = layout.hitTest(10, 5); // 相对于段落左上角，UTF-16 偏移
+    var selection = layout.selection(1, 3);
+}
+```
+
+现阶段仍沿用 `TextRequest` 对强 RTL 和方向控制符的拒绝，不宣称 bidi 或 IME 支持。Paragraph 决定实际换行和几何；ICU4J 用于按 locale ROOT 对齐 grapheme，不会替换 Paragraph 的换行算法。宽高约束会裁剪；`maxLines` 才控制省略号，高度不足不会自动插入省略号。`TextService` 构造器、默认策略和内置控件皮肤不变；使用 Paragraph 的自定义按钮皮肤离屏示例见测试 `ParagraphButtonHostTest`。生产宿主须自行管理布局更新与关闭。
+
+本地候选编译使用 ICU4J 71.1 共同 API；目标构建解析到 Forge 1.20.1 的 71.1 和 1.21.1 两端的 73.2。制品不内嵌 ICU；Maven POM 与 Gradle runtime metadata 声明 71.1，游戏依赖解析可选中其提供的版本。ICU4J 属于独立运行时依赖，其发行包包含 `LICENSE`；旧路径不要求加载 ICU，启用新路径缺少或不兼容 ICU 时会报告错误。上述构建和 JVM 验证不代表真实游戏加载器、Windows ARM64 或所有字体组合已验证。
 
 ## 字体所有权与重载
 

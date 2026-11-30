@@ -1,6 +1,6 @@
 # Quickstart: build a client screen
 
-> 下文的 `0.3.0` 坐标指本地构建；该版本尚未发布。公开 beta3 仍为 `0.1.0-beta`，不包含新控件。本地控件接线另见 [controls](https://github.com/NoWordz/AtomLib/wiki/controls)及三端 `examples/a/<target>/.../ControlsRecipe.java`。完整 pointer/key-up/wheel/char/window-focus/removed 转发均为库优先，不能只抄 press/release 或再次乘像素比。
+安装包和 Maven 输入包见[接入指南](https://github.com/NoWordz/AtomLib-Mod/wiki/getting-started)。新界面优先使用 `AtomDefault.createSession(runtime)`，每窗口保留一个实例，在 `beginFrame` 后布局与绘制，并在移除时关闭；完整接线见 [隔离会话与编辑/容器](https://github.com/NoWordz/AtomLib-Mod/wiki/sessions)和可编译的 `examples/a/.../AppearanceRecipe.java`。完整转发 pointer/key-up/wheel/char/window-focus/removed，不能只抄 press/release 或再次乘像素比。
 
 This is the shortest path from an empty mod to a painted Skija screen. The
 compiled reference is examples/a (design package) and examples/b (raw Skija);
@@ -8,13 +8,7 @@ this page is the wiring those examples assume.
 
 ## 1. Install the jar
 
-Put one platform jar in mods/ next to your own mod:
-
-| Minecraft | Loader | Jar |
-|---|---|---|
-| 1.20.1 | Forge | atomlib-Forge-1.20.1-vVERSION.jar |
-| 1.21.1 | Fabric | atomlib-Fabric-1.21.1-vVERSION.jar |
-| 1.21.1 | NeoForge | atomlib-NeoForge-1.21.1-vVERSION.jar |
+Put the matching AtomLib JAR next to your own mod in `mods/`. Find your loader, JDK, and the correct input ZIP in [Compatibility](https://github.com/NoWordz/AtomLib-Mod/blob/main/README_EN.md#compatibility) and [Getting started](https://github.com/NoWordz/AtomLib-Mod/wiki/getting-started).
 
 Declare it in development against the same coordinate:
 
@@ -22,7 +16,7 @@ Declare it in development against the same coordinate:
 repositories { maven { url = uri('/absolute/path/to/AtomLib/build/test-maven') } }
 dependencies {
     // Fabric: modImplementation; Forge and NeoForge: implementation
-    implementation 'com.atom.lib:atomlib-1.20.1-forge:0.3.0'
+    implementation 'com.atom.lib:atomlib-1.20.1-forge:0.8.0'
 }
 ~~~
 
@@ -161,13 +155,13 @@ a screen closes; AtomLib releases it on client shutdown.
 
 ## Optional: the AtomChat look
 
-Import com.atom.lib.design.atomchat for UiTokens, SkiaDraw, UiCards and
-AppIcons. Without a host the tokens use AtomChat's shipped defaults; call
-Design.host(DesignHost) to feed your own accent, corner radius, card tint and
-panel colours. See [design-package.md](https://github.com/NoWordz/AtomLib/wiki/design-package).
+Use `AtomDefault.createSession(runtime)` for isolated theme/motion state,
+`frame.card(...)` for explicit snapshot-bound drawing, or the session's
+`ControlContext` for controls. `Design.host` remains a process-global legacy
+compatibility path. See [sessions](https://github.com/NoWordz/AtomLib-Mod/wiki/sessions) and [design-package](https://github.com/NoWordz/AtomLib-Mod/wiki/design-package).
 
 
-可组合模态的稳定控件、滚动和关闭示例见 [controls.md](https://github.com/NoWordz/AtomLib/wiki/controls#%E5%8F%AF%E7%BB%84%E5%90%88%E6%A8%A1%E6%80%81)。当前源码候选也包含原版物品图标适配；真实游戏验证仍待完成。
+可组合模态的稳定控件、滚动和关闭示例见 [controls.md](https://github.com/NoWordz/AtomLib-Mod/wiki/controls#%E5%8F%AF%E7%BB%84%E5%90%88%E6%A8%A1%E6%80%81)。当前源码候选也包含原版物品图标适配；真实游戏验证仍待完成。
 
 
-原版物品图标接线与生命周期见 [item-icons.md](https://github.com/NoWordz/AtomLib/wiki/item-icons)。先预留图像槽、产生当前帧布局，再在桥的 Skija pass 外准备并在本层采样。
+原版物品图标接线与生命周期见 [item-icons.md](https://github.com/NoWordz/AtomLib-Mod/wiki/item-icons)。先预留图像槽、产生当前帧布局，再在桥的 Skija pass 外准备并在本层采样。

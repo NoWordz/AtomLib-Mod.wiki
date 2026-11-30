@@ -2,7 +2,7 @@
 
 ## 获取与构建
 
-当前仓库的 `gradle.properties` 定义 `0.3.0`，它仍是本地候选。公共 beta3 的 API 和产物不能等同于当前工作树；尚无公共 Maven 仓库。用目标版本和加载器分别构建本地 Maven 输入，具体坐标与安装步骤见 [getting started](https://github.com/NoWordz/AtomLib/wiki/getting-started)。两个独立宿主样例位于仓库的 `examples/a` 和 `examples/b`。
+项目版本号来自 `gradle.properties`。安装 JAR 与本地 Maven 输入包见 [Releases](https://github.com/NoWordz/AtomLib-Mod/releases)，尚无托管的公共 Maven 仓库。坐标与安装步骤见 [getting started](https://github.com/NoWordz/AtomLib-Mod/wiki/getting-started)。两个独立宿主样例位于 `examples/a` 和 `examples/b`，新会话与输入接线分别见 `AppearanceRecipe` 和各平台 `ControlsRecipe`。
 
 在仓库根目录使用 JDK 17，并提供本机存在的测试字体：
 
@@ -14,7 +14,7 @@ python tools/verify_ui_examples.py
 python tools/run_packaging.py all --jobs 1
 ```
 
-目标平台打包分别使用 `platforms/1.20.1-forge`、`platforms/1.21.1-fabric`、`platforms/1.21.1-neoforge`；后两者需要 JDK 21。`--offline` 仅适用于依赖已在本地缓存时。更多步骤见[打包说明](https://github.com/NoWordz/AtomLib/blob/main/docs/packaging.md)。
+各目标目录在 `platforms/`。Forge 1.20.1 用 JDK 17，Fabric 1.21.1、Fabric 1.21.11 和 NeoForge 1.21.1 用 JDK 21，Fabric 26.1.2、26.2 和 26.3 用 JDK 25。 [兼容性表](https://github.com/NoWordz/AtomLib-Mod/blob/main/README.md#%E5%85%BC%E5%AE%B9%E6%80%A7)`--offline` 仅适用于依赖已在本地缓存时。更多步骤见[打包说明](https://github.com/NoWordz/AtomLib-Mod/blob/main/docs/packaging.md)。
 
 ## 排查
 
@@ -23,4 +23,4 @@ python tools/run_packaging.py all --jobs 1
 - **文字位置与点击不一致**：绘制和输入使用同一 `PresentationFrame`，转发完整输入生命周期；检查宿主是否重复应用像素比例。
 - **模糊或物品图标异常**：先核对渲染线程、桥回调范围、资源的帧生命周期及支持的 framebuffer；离屏用例不保证与其他渲染模组兼容。
 
-实际游戏、ARM64、长期资源使用和部分渲染模组组合仍需验证。来源及第三方声明见[来源记录](https://github.com/NoWordz/AtomLib/blob/main/docs/provenance.md)，当前验证边界见[项目状态](https://github.com/NoWordz/AtomLib/blob/main/docs/STATUS.md)。
+实际游戏、ARM64、长期资源使用和部分渲染模组组合仍需验证。来源及第三方声明见[来源记录](https://github.com/NoWordz/AtomLib-Mod/blob/main/docs/provenance.md)，当前验证边界见[项目状态](https://github.com/NoWordz/AtomLib-Mod/blob/main/docs/STATUS.md)。
